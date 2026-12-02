@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADHD 건강정보 평가 설문</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+/* ===== 설정: Apps Script 웹 앱 주소(/exec) ===== */
+var API_URL = 'https://script.google.com/macros/s/AKfycbyaDKIhEv3Tnzz9rKpIP9HhDAbnueBSS2dnc3L33lRNV6CFEPjue8p75Qyu46_5hMqzpA/exec';
+
+/* google.script.run 과 같은 모양으로 Apps Script API를 호출한다(구글 로그인 쿠키를 보내지 않음) */
+function callApi(body, ok, fail){
+  fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), credentials: 'omit', redirect: 'follow' })
+    .then(function(r){ return r.json(); })
+    .then(function(res){ if (res && res.ok) ok && ok(res.data); else fail && fail(new Error((res && res.error) || '서버 오류')); })
+    .catch(function(e){ fail && fail(e); });
+}
+window.google = { script: { get run(){
+  var ok = null, fail = null, o = {
+    withSuccessHandler: function(f){ ok = f; return o; },
+    withFailureHandler: function(f){ fail = f; return o; },
+    getConfig: function(){ callApi({ action: 'config' }, ok, fail); },
+    assign: function(pid, area){ callApi({ action: 'assign', pid: pid, area: area }, ok, fail); },
+    submit: function(payload, contact){ callApi({ action: 'submit', payload: payload, contact: contact }, ok, fail); }
+  };
+  return o;
+} } };
+</script>
+
+<style>
+  :root { --ink:#1f2328; --muted:#6a737d; --line:#d8dee4; --accent:#2457a6; --bg:#f6f8fa; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 80px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:16px; }
+  h1 { font-size:1.35rem; margin:0 0 8px; } h2 { font-size:1.15rem; margin:0 0 12px; }
+  .muted { color:var(--muted); font-size:.92rem; }
+  .progress { height:6px; background:#e5e9ef; border-radius:3px; margin-bottom:16px; }
+  .progress > div { height:6px; background:var(--accent); border-radius:3px; transition:width .3s; }
+  .q { padding:14px 0; border-top:1px solid #eef1f4; } .q:first-child { border-top:0; }
+  .q.missing { background:#fff4f4; border-radius:6px; padding-left:8px; }
+  .qt { font-weight:600; margin-bottom:8px; }
+  label.opt { display:block; padding:6px 8px; border-radius:6px; cursor:pointer; }
+  label.opt:hover { background:#f1f4f8; }
+  .lik { display:flex; gap:4px; flex-wrap:nowrap; }
+  .lik label { flex:1; text-align:center; border:1px solid var(--line); border-radius:6px; padding:6px 0; cursor:pointer; font-size:.95rem; }
+  .lik input { display:none; }
+  .lik input:checked + span { color:#fff; }
+  .lik label:has(input:checked) { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .ends { display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); margin-top:4px; }
+  textarea, input[type=text] { width:100%; border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit; }
+  textarea { min-height:80px; }
+  .btn { display:inline-block; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:12px 22px; font:inherit; font-weight:600; cursor:pointer; }
+  .btn:disabled { opacity:.5; cursor:wait; }
+  .btn.ghost { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  .nav { position:sticky; bottom:0; display:flex; justify-content:space-between; gap:8px; padding:12px 0; background:var(--bg); z-index:5; }
+  .nav .spacer { flex:1; }
+  .areas label.opt { border:1px solid var(--line); margin-bottom:6px; }
+  /* 정보 본문: 두 정보에 똑같이 적용되는 스타일 */
+  .info { background:#fff; border:2px solid var(--accent); border-radius:10px; padding:22px 24px; margin-bottom:16px; font-size:1rem; }
+  .info .tag { display:inline-block; background:var(--accent); color:#fff; border-radius:4px; padding:2px 10px; font-size:.85rem; margin-bottom:10px; }
+  .info h1 { font-size:1.3rem; margin:6px 0 14px; }
+  .info h2 { font-size:1.1rem; margin:20px 0 8px; color:var(--accent); }
+  .info h3 { font-size:1rem; margin:16px 0 6px; }
+  .info p { margin:0 0 10px; } .info ul, .info ol { margin:0 0 10px; padding-left:22px; } .info li { margin-bottom:4px; }
+  .info strong { font-weight:700; }
+  .pair { display:grid; grid-template-columns: 1fr; gap:6px; }
+  .pair .lbl { font-size:.9rem; color:var(--muted); }
+  .na { font-size:.9rem; color:var(--muted); margin-top:4px; }
+  .toggle { margin:0 6px 10px 0; }
+  .hidden { display:none; }
+  .consent { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin:12px 0; font-size:.95rem; max-height:none; }
+  .consent h3 { font-size:1rem; margin:12px 0 4px; } .consent p { margin:0 0 8px; }
+  .consent ul.cl { margin:0; padding-left:20px; } .consent ul.cl li { margin-bottom:8px; }
+  table.pi { width:100%; border-collapse:collapse; margin:8px 0; } table.pi th, table.pi td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; } table.pi th { width:30%; background:#eef2f7; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="progress"><div id="bar" style="width:0%"></div></div>
+  <div id="app"><div class="card">불러오는 중입니다…</div></div>
+</div>
+
+<script>
+var PID_PARAM = new URLSearchParams(location.search).get('pid') || '';
+var CFG = null, S = {}, CONTACT = null, HIST = [], CUR = null;   // S: 응답과 상태
+var L7 = ['전혀 그렇지 않다','그렇지 않다','약간 그렇지 않다','보통이다','약간 그렇다','그렇다','매우 그렇다'];
+var CMP7 = ['정보 1이 훨씬 낫다','','','비슷하다','','','정보 2가 훨씬 낫다'];
+var STEPS = ['consent','p1','p2','info1','info2','need','open','done'];
+
+function uuid(){ return 'P' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function sec(name){ return CFG.items.filter(function(i){ return i.section===name; }); }
+function opts(it){ return it.options ? it.options.split('|') : []; }
+function setBar(step){ $('bar').style.width = Math.round(100*STEPS.indexOf(step)/(STEPS.length-1)) + '%'; window.scrollTo(0,0); }
+
+window.addEventListener('load', function(){ google.script.run.withSuccessHandler(function(c){
+  CFG = c; S.pid = PID_PARAM || uuid(); S.started_at = new Date().toISOString(); go(renderConsent);
+}).withFailureHandler(fail).getConfig(); });
+
+function fail(e){ $('app').innerHTML = '<div class="card">오류가 발생했습니다. 잠시 후 다시 시도해 주세요.<br><span class="muted">'+esc(e && e.message || e)+'</span></div>'; }
+
+/* ---------- 문항 렌더링 ---------- */
+function qHtml(it, key, textOverride){
+  var t = textOverride || it.text, h = '<div class="q" data-key="'+key+'" data-req="'+(it.required?1:0)+'" data-type="'+it.type+'"><div class="qt">'+esc(t)+'</div>';
+  if (it.type==='single' || it.type==='screen' || it.type==='hl4') {
+    opts(it).forEach(function(o,i){ h += '<label class="opt"><input type="radio" name="'+key+'" value="'+esc(o)+'"> '+esc(o)+'</label>'; });
+  } else if (it.type==='multi') {
+    opts(it).forEach(function(o){ h += '<label class="opt"><input type="checkbox" name="'+key+'" value="'+esc(o)+'"> '+esc(o)+'</label>'; });
+  } else if (it.type==='likert7' || it.type==='own_need' || it.type==='bipolar7') {
+    h += lik(key); var ends = it.type==='bipolar7' ? [CMP7[0],CMP7[6]] : [L7[0],L7[6]];
+    h += '<div class="ends"><span>'+ends[0]+'</span><span>'+ends[1]+'</span></div>';
+  } else if (it.type==='textarea') {
+    h += '<textarea name="'+key+'"></textarea>';
+  } else if (it.type==='text') {
+    h += '<input type="text" name="'+key+'">';
+  }
+  return h + '</div>';
+}
+function lik(key){
+  var h = '<div class="lik">';
+  for (var i=1;i<=7;i++) h += '<label title="'+(L7[i-1])+'"><input type="radio" name="'+key+'" value="'+i+'"><span>'+i+'</span></label>';
+  return h + '</div>';
+}
+function val(key){
+  var els = document.getElementsByName(key); if (!els.length) return undefined;
+  var t = els[0].type;
+  if (t==='radio') { for (var i=0;i<els.length;i++) if (els[i].checked) return els[i].value; return ''; }
+  if (t==='checkbox') { var a=[]; for (var j=0;j<els.length;j++) if (els[j].checked) a.push(els[j].value); return a; }
+  return els[0].value.trim();
+}
+/** 현재 화면 문항을 읽어 S에 저장. 빠진 필수 문항이 있으면 false */
+function collect(map, silent){
+  var ok = true, first = null;
+  document.querySelectorAll('.q').forEach(function(q){
+    var k = q.dataset.key; if (!k) return;
+    var v = val(k), req = q.dataset.req==='1';
+    var empty = v===undefined || v==='' || (Array.isArray(v) && !v.length);
+    if (!silent) q.classList.toggle('missing', req && empty);
+    if (req && empty) { ok = false; first = first || q; }
+    S[map ? map(k) : k] = v;
+  });
+  if (!ok && !silent) { first.scrollIntoView({block:'center'}); setTimeout(function(){ alert('응답하지 않은 문항이 있습니다. 표시된 문항에 응답해 주세요.'); }, 50); }
+  return ok;
+}
+/** 이미 응답한 값을 화면에 다시 채운다(뒤로 가기·다시 앞으로 올 때) */
+function restore(map){
+  document.querySelectorAll('.q').forEach(function(q){
+    var k = q.dataset.key; if (!k) return;
+    var v = S[map ? map(k) : k]; if (v === undefined || v === '') return;
+    var els = document.getElementsByName(k);
+    for (var i=0;i<els.length;i++) {
+      if (els[i].type==='radio') els[i].checked = (els[i].value === String(v));
+      else if (els[i].type==='checkbox') els[i].checked = Array.isArray(v) && v.indexOf(els[i].value) >= 0;
+      else els[i].value = v;
+    }
+  });
+}
+/** 화면 이동: go(다음 화면), back()은 직전 화면으로 */
+var SAVE = null;   // 현재 화면을 떠날 때 응답을 임시 저장하는 함수
+function go(fn){ if (CUR) HIST.push(CUR); CUR = fn; SAVE = null; fn(); }
+function back(){ if (SAVE) SAVE(); if (!HIST.length) return; CUR = HIST.pop(); SAVE = null; CUR(); }
+function navHtml(btn){
+  return '<div class="nav">' + (HIST.length ? '<button class="btn ghost" id="back" onclick="back()">이전</button>' : '<span></span>')
+    + '<button class="btn" id="next">'+(btn||'다음')+'</button></div>';
+}
+function page(title, inner, btn, onNext, desc){
+  $('app').innerHTML = '<div class="card"><h2>'+title+'</h2>'+(desc?'<p class="muted">'+desc+'</p>':'')+inner+'</div>' + navHtml(btn);
+  $('next').onclick = onNext; restore(); SAVE = function(){ collect(null, true); };
+}
+
+/* ---------- 0. 연구 설명, 연구참여 동의, 개인정보 수집·이용 동의 ---------- */
+// [ ] 표시는 IRB 승인 문구로 바꿔 주세요.
+var CONSENT_HTML = ''
+ + '<h1>연구대상자 설명문 및 동의서</h1>'
+ + '<p>안녕하세요. 본 연구에 참여해주셔서 대단히 감사합니다.</p>'
+ + '<div class="consent">'
+ + '<p><b>연구제목: ADHD 소비자 건강정보 요구 기반 AI 생성 건강정보와 일반 생성형 AI 건강정보의 소비자 평가</b></p>'
+ + '<p>본 연구는 생성형 인공지능이 만든 ADHD 건강정보를 소비자가 어떻게 평가하는지 알아보기 위한 연구입니다. 결과는 소비자가 실제로 필요로 하는 건강정보를 제공하는 방법을 마련하는데 쓰입니다.</p>'
+ + '<ul class="cl">'
+ + '<li>선정조건에 맞는 연구대상자는 온라인 링크를 통해서 참여가 가능하며, 모든 설문항목에 응답을 한 후 제출하기 버튼을 눌러 완료해주시면 됩니다. 참여 가능한 기간은 목표 연구대상자가 모두 모집될 때까지 입니다. 설문조사는 간단한 기본사항 입력과 건강정보에 대한 평가로써, 연구에 참여를 함으로써 얻게 되는 특별한 위험이나 이득은 없습니다. 다만, 연구참여자의 소중한 시간을 사용해주셨기에 소정의 보상(약 5,000원 상당)을 설문완료 후 2주 이내에 개인휴대전화로 드리고자 합니다. 연구참여 소요되는 시간은 개인에 따라 다르나 15~20분 정도 소요됩니다.</li>'
+ + '<li>연구참여 여부의 결정은 강제되지 않고 자발적으로 하며, 언제든지 동의를 철회하거나 연구 참여를 중단 할 수 있습니다. 연구참여를 원하지 않는 경우, 즉시 연구책임자에게 알려주시기 바랍니다.</li>'
+ + '<li>연구참여의 선정기준은 ADHD 를 의심하거나 진단받은 경우를 포함하여 ADHD건강정보를 찾는 대한민국 19세 이상의 성인을 대상으로 하며, 진단받은 사람의 참여를 유도하지 않습니다. 만 19세 미만이거나 한국어 읽기나 온라인 설문 응답이 어려운 분은 참여할 수 없습니다.</li>'
+ + '<li>제공되는 ADHD 건강정보는 연구설계에 따라 특정 조건에 따라 생성된 건강정보로 해당 설계를 연구참여자에게는 제공되지 않습니다. 또한, ADHD 건강정보는 연구를 위한 자료이며, 의학적 판단을 위한 자료로 사용되지 않아야 하며, 개별적인 의학적 상담은 반드시 가까운 의료진을 찾아가시기 바랍니다.</li>'
+ + '</ul></div>'
+ + '<div class="q" data-key="consent_research" data-req="1"><div class="qt">[위 설명을 읽고 이해하였으며, 자발적으로 연구에 참여하는 것에 동의합니다.]</div>'
+ + '<label class="opt"><input type="radio" name="consent_research" value="Y"> 동의합니다.</label>'
+ + '<label class="opt"><input type="radio" name="consent_research" value="N"> 동의하지 않습니다.</label></div>'
+ + '<div class="consent"><h3>[개인정보 수집 및 이용동의]</h3>'
+ + '<table class="pi"><tr><th>수집항목</th><td>이름, 휴대전화번호</td></tr>'
+ + '<tr><th>수집목적</th><td>참여보상 지급</td></tr>'
+ + '<tr><th>보유 및 이용기간</th><td>보상 지급 완료 후 3개월이내 파기</td></tr>'
+ + '<tr><th>관리방법</th><td>설문응답과 분리하여 저장하며, 응답내용에 활용하지 않습니다.</td></tr></table>'
+ + '<ul class="cl"><li>개인정보는 연구에 일체 활용되지 않으며, 개인정보 제공자에 한해 연구보상을 해드릴 수 있습니다. 다만, 개인정보 제공에 동의하지 않고 연구에 참여할 수 있으나, 보상은 없습니다. 개인정보는 연구보상이 끝난 뒤에 파기될 예정입니다.</li></ul></div>'
+ + '<div class="q" data-key="consent_pi" data-req="1"><div class="qt">[참여보상 지급을 위한 개인정보 수집이용에 동의합니다.]</div>'
+ + '<label class="opt"><input type="radio" name="consent_pi" value="Y"> 동의합니다.</label>'
+ + '<label class="opt"><input type="radio" name="consent_pi" value="N"> 동의하지 않습니다.</label></div>'
+ + '<p style="margin-top:16px"><b>연구책임자: 백재은, 서울대학교병원, 02-2072-4627</b><br><b>IRB 승인번호: 202612-oooooooo</b></p>';
+
+function renderConsent(){
+  setBar('consent');
+  $('app').innerHTML = '<div class="card">' + CONSENT_HTML + '</div>' + navHtml('시작하기'); restore();
+  $('next').onclick = function(){
+    if (!collect()) return;
+    if (S.consent_research !== 'Y') {
+      $('app').innerHTML = '<div class="card"><h2>참여하지 않기로 하셨습니다</h2><p>연구에 관심을 가져 주셔서 감사합니다. 이 창을 닫으셔도 됩니다.</p></div>';
+      return;
+    }
+    go(renderP1);
+  };
+}
+
+/* ---------- 1. 기본 정보 ---------- */
+function renderP1(){
+  setBar('p1');
+  var h = sec('P1').map(function(it){ return qHtml(it, it.id); }).join('');
+  var hl = sec('HL'); if (hl.length) h += '<div class="q"><div class="qt">다음 일을 하는 것이 얼마나 쉽거나 어렵다고 느끼십니까?</div></div>' + hl.map(function(it){ return qHtml(it,it.id); }).join('');
+  page('1. 기본 정보', h, '다음', function(){
+    if (!collect()) return;
+    var out = sec('P1').filter(function(i){ return i.type==='screen' && S[i.id] === opts(i).slice(-1)[0]; });
+    if (out.length) { S.status='screened_out'; S.screened_by = out.map(function(i){ return i.id; }).join(','); return finish(); }
+    go(renderP2);
+  });
+}
+
+/* ---------- 2. 분야 선택, 사전 궁금증 ---------- */
+function renderP2(){
+  setBar('p2');
+  var h = '<div class="q" data-key="area" data-req="1"><div class="qt">지금 가장 궁금하거나 정보가 필요한 분야 하나를 골라 주세요.</div><div class="areas">'
+    + CFG.areas.map(function(a){ return '<label class="opt"><input type="radio" name="area" value="'+a.code+'"> '+esc(a.topic)+'</label>'; }).join('') + '</div></div>';
+  h += '<div class="q"><div class="qt">이 분야에서 알고 싶은 것을 자유롭게 적어 주세요. (최대 3개, 1개 이상)</div>'
+    + [1,2,3].map(function(n){ return '<input type="text" name="own_need'+n+'" placeholder="궁금한 점 '+n+'" style="margin-bottom:6px">'; }).join('') + '</div>';
+  page('2. 관심 분야', h, '다음', function(){
+    if (!collect()) return;
+    [1,2,3].forEach(function(n){ S['own_need'+n] = val('own_need'+n); });
+    if (!S.own_need1 && !S.own_need2 && !S.own_need3) return alert('궁금한 점을 1개 이상 적어 주세요.');
+    if (S._info && S._assigned_area === S.area) return go(function(){ renderInfo(1); });   // 이미 배정됨(뒤로 갔다 온 경우)
+    $('next').disabled = true; $('next').textContent = '정보를 불러오는 중…';
+    google.script.run.withSuccessHandler(function(r){
+      S.order = r.order; S.info1_cond = r.info1.cond; S.info2_cond = r.info2.cond;
+      S._info = { 1: r.info1, 2: r.info2 };
+      S.area_topic = CFG.areas.filter(function(a){ return a.code===S.area; })[0].topic;
+      S._assigned_area = S.area;
+      go(function(){ renderInfo(1); });
+    }).withFailureHandler(fail).assign(S.pid, S.area);
+  });
+  [1,2,3].forEach(function(n){ var el = document.getElementsByName('own_need'+n)[0]; if (S['own_need'+n]) el.value = S['own_need'+n]; });
+  SAVE = function(){ collect(null, true); [1,2,3].forEach(function(n){ S['own_need'+n] = val('own_need'+n); }); };
+}
+
+/* ---------- 3·4. 정보 1, 정보 2 읽고 평가 ---------- */
+function infoBox(n){ return '<div class="info"><span class="tag">정보 '+n+'</span>'+marked.parse(S._info[n].text)+'</div>'; }
+function renderInfo(n){
+  setBar('info'+n);
+  var t0 = Date.now(), cond = S._info[n].cond;
+  var h = '<p class="muted">주제: '+esc(S.area_topic)+'. 이 주제에 대해 정보를 찾는 사람이라고 생각하고 읽어 주세요.</p>' + infoBox(n)
+    + '<div class="card"><h2>정보 '+n+' 평가</h2><p class="muted">각 문장이 정보 '+n+'에 얼마나 해당하는지 골라 주세요. (1 전혀 그렇지 않다 ~ 7 매우 그렇다) 위로 올라가 정보를 다시 읽어도 됩니다.</p>';
+  var qn = 0;
+  sec('EVAL').forEach(function(it){
+    if (it.type==='own_need') {
+      var txt = S['own_need'+it.options]; if (!txt) return;
+      h += qHtml(it, it.id, (++qn)+'. '+it.text.replace('{need}', '“'+txt+'”'));
+    } else h += qHtml(it, it.id, (++qn)+'. '+it.text);
+  });
+  h += '</div>' + navHtml();
+  $('app').innerHTML = h;
+  var m = function(k){ return k + '_' + cond; };
+  restore(m);
+  var addTime = function(){ S['read_sec_' + cond] = (S['read_sec_' + cond] || 0) + Math.round((Date.now()-t0)/1000); };
+  SAVE = function(){ collect(m, true); addTime(); };
+  $('next').onclick = function(){
+    if (!collect(m)) return;
+    addTime();
+    n===1 ? go(function(){ renderInfo(2); }) : go(renderNeed);
+  };
+}
+
+/* ---------- 5. 두 정보 비교 ---------- */
+function renderNeed(){
+  setBar('need');
+  var h = '<div class="card"><h2>두 정보 비교</h2><p class="muted">필요하면 두 정보를 다시 열어 보고 답해 주세요.</p>'
+    + '<button class="btn ghost toggle" onclick="tog(1)">정보 1 다시 보기</button><button class="btn ghost toggle" onclick="tog(2)">정보 2 다시 보기</button>'
+    + '<div id="re1" class="hidden">'+infoBox(1)+'</div><div id="re2" class="hidden">'+infoBox(2)+'</div>'
+    + sec('CMP').map(function(it,i){ return qHtml(it, it.id, (i+1)+'. '+it.text); }).join('') + '</div>'
+    + navHtml();
+  $('app').innerHTML = h; restore(); SAVE = function(){ collect(null, true); };
+  $('next').onclick = function(){
+    if (!collect()) return;
+    // 선택한 정보를 조건(a/b)으로도 기록
+    var pick = sec('CMP').filter(function(i){ return i.type==='single'; })[0];
+    if (pick) S[pick.id+'_cond'] = S[pick.id]==='정보 1' ? S.info1_cond : (S[pick.id]==='정보 2' ? S.info2_cond : '');
+    go(renderOpen);
+  };
+}
+function tog(n){ $('re'+n).classList.toggle('hidden'); }
+
+/* ---------- 7. 개방형 ---------- */
+function renderOpen(){
+  setBar('open');
+  var h = sec('OPEN').map(function(it){ return qHtml(it,it.id); }).join('');
+  if (S.consent_pi === 'Y') h += '<div class="consent" style="margin-top:16px"><h3>참여 보상 지급 정보</h3><p class="muted">설문 응답과 분리하여 저장되며, 보상 지급 후 파기됩니다.</p>'
+    + '<div class="qt">이름</div><input type="text" id="pi_name" autocomplete="name">'
+    + '<div class="qt" style="margin-top:10px">휴대전화 번호</div><input type="text" id="pi_phone" inputmode="tel" placeholder="010-0000-0000" autocomplete="tel"></div>';
+  page('마지막으로 의견을 들려주세요', h, '제출하기', function(){
+    if (!collect()) return;
+    if (S.consent_pi === 'Y') {
+      var nm = $('pi_name').value.trim(), ph = $('pi_phone').value.replace(/[^0-9]/g,'');
+      if (!nm) return alert('보상 지급을 위해 이름을 입력해 주세요.');
+      if (!/^01[016789][0-9]{7,8}$/.test(ph)) return alert('휴대전화 번호를 정확히 입력해 주세요.');
+      CONTACT = { name: nm, phone: ph.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') };
+    }
+    S.status = 'complete'; finish();
+  });
+}
+
+function finish(){
+  var btn = $('next'); if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; } if ($('back')) $('back').disabled = true;
+  var out = {}; Object.keys(S).forEach(function(k){ if (k.charAt(0) !== '_') out[k] = S[k]; });
+  google.script.run.withSuccessHandler(function(){
+    setBar('done');
+    $('app').innerHTML = '<div class="card"><h2>'+(S.status==='screened_out' ? '참여해 주셔서 감사합니다' : '응답이 저장되었습니다')+'</h2><p>'
+      + (S.status==='screened_out' ? '이 연구는 만 19세 이상 성인을 대상으로 하여 설문을 여기서 마칩니다.' : '소중한 시간을 내어 주셔서 감사합니다. 이 창을 닫으셔도 됩니다.') + '</p></div>';
+  }).withFailureHandler(function(e){ if (btn){ btn.disabled=false; btn.textContent='다시 제출하기'; } alert('저장 중 오류가 발생했습니다. 다시 눌러 주세요.\n'+(e&&e.message||e)); }).submit(out, CONTACT);
+}
+</script>
+</body>
+</html>
